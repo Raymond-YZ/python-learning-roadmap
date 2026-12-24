@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {
   lessonDone, exerciseDone, allLessons, allExercises, moduleStats, overallStats, firstIncomplete,
+  windowsLit, stateText, inWords,
   escapeHtml, withoutTitle, renderMarkdown, renderInline, highlightPython, codeHtml,
 } = require('../helpers.js');
 
@@ -56,6 +57,22 @@ test('firstIncomplete goes through every lesson, then every exercise', () => {
   assert.equal(firstIncomplete(MODULES, progress(['a1', 'a2', 'b1'], ['ax1', 'bx1', 'bx2'])), null);
 });
 
+test('windowsLit lights one window per finished quarter, and four only when all is done', () => {
+  const lit = (done, total) => windowsLit({ done, total });
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 7, 8, 9, 10].map((done) => lit(done, 10)), [0, 0, 0, 1, 1, 2, 2, 3, 3, 4]);
+  for (let total = 1; total <= 40; total++) {
+    assert.equal(lit(total, total), 4);
+    assert.ok(lit(total - 1, total) < 4);
+  }
+  assert.equal(lit(0, 0), 0);
+});
+
+test('stateText and inWords read as plain words', () => {
+  assert.deepEqual([[0, 7], [3, 7], [7, 7], [0, 0]].map(([done, total]) => stateText({ done, total })),
+    ['Not started', '3 of 7 done', 'Finished', 'Not started']);
+  assert.deepEqual([0, 12, 13].map(inWords), ['no', 'twelve', '13']);
+});
+
 /* ---------------- markdown ---------------- */
 
 test('escapeHtml escapes markup characters', () => {
@@ -65,7 +82,7 @@ test('escapeHtml escapes markup characters', () => {
 test('renderMarkdown handles headings, paragraphs and lists', () => {
   assert.equal(renderMarkdown(''), '');
   assert.equal(renderMarkdown(undefined), '');
-  assert.equal(renderMarkdown('# One\n## Two\n### Three'), '<h2>One</h2><h3>Two</h3><h4>Three</h4>');
+  assert.equal(renderMarkdown('# One\n## Two\n### Three'), '<h2>One</h2><h2>Two</h2><h3>Three</h3>');
   assert.equal(renderMarkdown('one\ntwo\n\nthree'), '<p>one two</p><p>three</p>');
   assert.equal(renderMarkdown('- a\n- b'), '<ul><li>a</li><li>b</li></ul>');
   assert.equal(renderMarkdown('1. a\n2. b'), '<ol><li>a</li><li>b</li></ol>');

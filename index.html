@@ -2,46 +2,32 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12302f">
 <title>Python Learning Roadmap</title>
-<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2312302f' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23ffd05f' d='M6 5h9v10H6zM17 5h9v10h-9zM6 17h9v10H6zM17 17h9v10h-9z'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/newsreader-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+<!-- run.py sends no caching rules, so browsers may keep old files for days. Raise ?v= when a file changes. -->
+<link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
-<div id="app">
-  <aside id="sidebar">
-    <div class="brand">
-      <span class="brand-mark">Py</span>
-      <div>
-        <h1>Python Learning Roadmap</h1>
-        <p>Read it. Write it. Ship it.</p>
-      </div>
-    </div>
-    <div class="side-progress">
-      <div class="side-progress-label"><span>Overall progress</span><span id="side-pct">0%</span></div>
-      <div class="bar"><div id="side-bar" class="bar-fill" style="width:0%"></div></div>
-    </div>
-    <nav id="module-nav" aria-label="Curriculum modules"></nav>
-    <div class="side-foot"><a href="#/progress">My progress &amp; reset</a></div>
-  </aside>
-  <div id="main">
-    <header id="topbar">
-      <nav class="tabs" aria-label="Sections">
-        <a href="#/" data-tab="roadmap">Roadmap</a>
-        <a href="#/practice" data-tab="practice">Practice</a>
-        <a href="#/progress" data-tab="progress">Progress</a>
-      </nav>
-      <div class="ring-wrap" title="Overall completion">
-        <svg class="ring" width="46" height="46" viewBox="0 0 46 46">
-          <circle cx="23" cy="23" r="19" class="ring-bg"></circle>
-          <circle cx="23" cy="23" r="19" class="ring-fg" id="ring-fg"></circle>
-        </svg>
-        <span id="ring-pct">0%</span>
-      </div>
-    </header>
-    <main id="view" aria-live="polite"></main>
+<header id="topbar">
+  <div class="header-row">
+    <a class="brand" href="#/">Python Learning Roadmap</a>
+    <nav class="tabs" aria-label="Sections">
+      <a href="#/" data-tab="roadmap">Roadmap</a>
+      <a href="#/practice" data-tab="practice">Practice</a>
+      <a href="#/progress" data-tab="progress">Progress</a>
+    </nav>
+    <p class="course-pct" id="course-pct" hidden><b></b> complete</p>
   </div>
-</div>
-<script src="helpers.js"></script>
-<script src="app.js"></script>
+</header>
+<main id="view"></main>
+<footer><p>Python Learning Roadmap. Progress is saved in this browser.</p></footer>
+<p id="status" class="sr-only" role="status"></p>
+<script src="helpers.js?v=2"></script>
+<script src="village.js?v=2"></script>
+<script src="map.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

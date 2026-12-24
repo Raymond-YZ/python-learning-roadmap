@@ -49,6 +49,20 @@ function firstIncomplete(modules, progress) {
   return null;
 }
 
+// One of a house's four windows per finished quarter of its module.
+function windowsLit(stats) {
+  return stats.total === 0 ? 0 : Math.floor((stats.done * 4) / stats.total);
+}
+
+function stateText(stats) {
+  if (stats.total > 0 && stats.done === stats.total) return 'Finished';
+  return stats.done > 0 ? stats.done + ' of ' + stats.total + ' done' : 'Not started';
+}
+
+const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const inWords = (n) => NUMBER_WORDS[n] || String(n);
+const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
 /* ---------------- markdown (supported subset) ---------------- */
 
 function escapeHtml(s) {
@@ -103,8 +117,8 @@ function renderMarkdown(src) {
       html += codeHtml(b.code, b.lang);
       i++;
     } else if (isHead(line)) {
-      const level = line.match(/^#+/)[0].length;
-      html += '<h' + (level + 1) + '>' + inline(line.replace(/^#{1,3} /, '')) + '</h' + (level + 1) + '>';
+      const level = Math.max(2, line.match(/^#+/)[0].length); // h1 is the page's own title
+      html += '<h' + level + '>' + inline(line.replace(/^#{1,3} /, '')) + '</h' + level + '>';
       i++;
     } else if (isList(line)) {
       const ordered = /^\d+\. /.test(line);
@@ -186,10 +200,11 @@ let codeCounter = 0;
 function codeHtml(code, lang) {
   const id = 'code-' + (++codeCounter);
   const body = lang === 'python' ? highlightPython(code) : escapeHtml(code);
+  // tabindex: a long line can be scrolled from the keyboard too.
   return (
-    '<div class="codeblock"><div class="codeblock-bar"><span>' + escapeHtml(lang) +
+    '<div class="codeblock"><div class="codeblock-bar"><span>' + escapeHtml(capitalize(lang)) +
     '</span><button type="button" data-action="copy" data-target="' + id + '">Copy</button></div>' +
-    '<pre><code id="' + id + '">' + body + '</code></pre></div>'
+    '<pre tabindex="0"><code id="' + id + '">' + body + '</code></pre></div>'
   );
 }
 
@@ -197,6 +212,7 @@ function codeHtml(code, lang) {
 if (typeof module !== 'undefined') {
   module.exports = {
     lessonDone, exerciseDone, allLessons, allExercises, moduleStats, overallStats, firstIncomplete,
+    windowsLit, stateText, inWords, capitalize,
     escapeHtml, withoutTitle, renderMarkdown, renderInline, highlightPython, codeHtml,
   };
 }
