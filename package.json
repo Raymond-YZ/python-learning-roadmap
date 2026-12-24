@@ -3,6 +3,10 @@
   "private": true,
   "description": "Development tests only. The app itself needs nothing from npm.",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
   }
 }

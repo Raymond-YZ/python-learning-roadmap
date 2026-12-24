@@ -38,6 +38,7 @@ against losing progress when clearing browser site data, use
 - `content/part1.json`, `content/part2.json` — curriculum source; rebuilt into
   `curriculum/` with `python3 content/build.py`
 - `run.py` — the launcher
+- `test/`, `e2e/` — tests for development (`npm install`, then `npm test` and `npm run test:e2e`)
 - `design/` — UI mockup used during design (not published)
 
 ## Curriculum

@@ -129,10 +129,41 @@ function statusChipFor(mod) {
   return '<span class="chip">Not started</span>';
 }
 
+function toggleLabel(kind, done) {
+  if (kind === 'module') return done ? '✓ Module complete' : 'I already know this — mark module complete';
+  return done ? '✓ ' + kind + ' complete' : 'Mark ' + kind + ' complete';
+}
+
 function toggleBtn(kind, id, done) {
-  const label = kind === 'lesson' ? 'lesson' : 'exercise';
-  return '<button type="button" class="btn ' + (done ? 'done-state' : '') + '" data-action="toggle-' +
-    kind + '" data-id="' + id + '">' + (done ? '✓ ' + label + ' complete' : 'Mark ' + label + ' complete') + '</button>';
+  const plain = kind === 'module' ? 'ghost' : '';
+  return '<button type="button" class="btn ' + (done ? 'done-state' : plain) + '" data-action="toggle-' +
+    kind + '" data-id="' + id + '">' + toggleLabel(kind, done) + '</button>';
+}
+
+function itemDone(kind, id) {
+  if (kind === 'lesson') return lessonDone(state.progress, id);
+  if (kind === 'exercise') return exerciseDone(state.progress, id);
+  const st = moduleStats(findModule(id), state.progress);
+  return st.total > 0 && st.done === st.total;
+}
+
+// After a change on the open page, update only what shows progress. Drawing the whole page again
+// would lose the scroll position, the keyboard focus and an open solution.
+function showProgressInPlace() {
+  for (const kind of ['lesson', 'exercise', 'module']) {
+    document.querySelectorAll('[data-action="toggle-' + kind + '"]').forEach((btn) => {
+      const done = itemDone(kind, btn.dataset.id);
+      btn.classList.toggle('done-state', done);
+      if (kind === 'module') btn.classList.toggle('ghost', !done);
+      btn.textContent = toggleLabel(kind, done);
+    });
+    document.querySelectorAll('[data-mark="' + kind + '"]').forEach((mark) => {
+      const done = itemDone(kind, mark.dataset.id);
+      mark.classList.toggle('on', done);
+      mark.textContent = done ? '✓' : '';
+    });
+  }
+  renderChrome();
 }
 
 /* ---------------- views ---------------- */
@@ -186,20 +217,16 @@ function viewModule(mod) {
   const idx = state.curriculum.modules.findIndex((m) => m.id === mod.id);
   const prev = state.curriculum.modules[idx - 1];
   const next = state.curriculum.modules[idx + 1];
-  const mst = moduleStats(mod, state.progress);
-  const mAllDone = mst.total > 0 && mst.done === mst.total;
-  const modToggleBtn = '<button type="button" class="btn ' + (mAllDone ? 'done-state' : 'ghost') +
-    '" data-action="toggle-module" data-id="' + mod.id + '">' +
-    (mAllDone ? '✓ Module complete' : 'I already know this — mark module complete') + '</button>';
+  const modToggleBtn = toggleBtn('module', mod.id, itemDone('module', mod.id));
   const lessons = mod.lessons.map((l) =>
     '<a class="lesson-row" href="#/lesson/' + l.id + '">' +
-    '<span class="checkbox ' + (lessonDone(state.progress, l.id) ? 'on' : '') + '">' + (lessonDone(state.progress, l.id) ? '✓' : '') + '</span>' +
+    '<span data-mark="lesson" data-id="' + l.id + '" class="checkbox ' + (lessonDone(state.progress, l.id) ? 'on' : '') + '">' + (lessonDone(state.progress, l.id) ? '✓' : '') + '</span>' +
     '<span class="t">' + escapeHtml(l.title) + '</span>' +
     '<span class="mins">' + (l.minutes || '') + (l.minutes ? ' min' : '') + '</span></a>'
   ).join('');
   const exercises = mod.exercises.map((e) =>
     '<a class="exercise-row" href="#/exercise/' + e.id + '">' +
-    '<span class="done-mark">' + (exerciseDone(state.progress, e.id) ? '✓' : '') + '</span>' +
+    '<span data-mark="exercise" data-id="' + e.id + '" class="done-mark">' + (exerciseDone(state.progress, e.id) ? '✓' : '') + '</span>' +
     '<span class="t">' + escapeHtml(e.title) + '</span>' +
     '<span class="chip ' + e.difficulty + '">' + escapeHtml(e.difficulty || '') + '</span></a>'
   ).join('');
@@ -383,13 +410,13 @@ document.addEventListener('click', (ev) => {
     if (lessonDone(state.progress, id)) delete state.progress.lessons[id];
     else state.progress.lessons[id] = true;
     saveProgress();
-    route();
+    showProgressInPlace();
   } else if (action === 'toggle-exercise') {
     const id = el.getAttribute('data-id');
     if (exerciseDone(state.progress, id)) delete state.progress.exercises[id];
     else state.progress.exercises[id] = true;
     saveProgress();
-    route();
+    showProgressInPlace();
   } else if (action === 'copy') {
     const target = document.getElementById(el.getAttribute('data-target'));
     const done = () => {
@@ -438,8 +465,7 @@ document.addEventListener('click', (ev) => {
   } else if (action === 'toggle-module') {
     const mod = findModule(el.getAttribute('data-id'));
     if (mod) {
-      const st = moduleStats(mod, state.progress);
-      const allDone = st.total > 0 && st.done === st.total;
+      const allDone = itemDone('module', mod.id);
       for (const l of mod.lessons) {
         if (allDone) delete state.progress.lessons[l.id];
         else state.progress.lessons[l.id] = true;
@@ -449,7 +475,7 @@ document.addEventListener('click', (ev) => {
         else state.progress.exercises[e.id] = true;
       }
       saveProgress();
-      route();
+      showProgressInPlace();
     }
   } else if (action === 'reset') {
     if (window.confirm('Reset all progress? This clears every lesson and exercise on this machine.')) {
