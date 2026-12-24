@@ -16,10 +16,10 @@ const PLACES = {
   'errors': { kind: 'lodge', size: 94, x: 62, y: 73, mx: 74, my: 55 },
   'files': { kind: 'cabin', size: 96, x: 37, y: 66, mx: 72, my: 70 },
   'modules': { kind: 'cottage', size: 98, x: 12, y: 72, mx: 26, my: 74 },
-  'oop': { kind: 'lodge', size: 94, x: 15, y: 94, mx: 27, my: 89 },
+  'oop': { kind: 'lodge', size: 94, x: 15, y: 94, mx: 27, my: 87 },
   'intermediate': { kind: 'cabin', size: 100, x: 39, y: 91, mx: 73, my: 85 },
   'testing': { kind: 'cottage', size: 96, x: 63, y: 97, mx: 74, my: 98.5 },
-  'capstone': { kind: 'chapel', size: 108, x: 87, y: 94, mx: 26, my: 102 },
+  'capstone': { kind: 'chapel', size: 108, x: 87, y: 94, mx: 26, my: 103.5 },
 };
 const hasPlace = (mod) => Object.hasOwn(PLACES, mod.id);
 

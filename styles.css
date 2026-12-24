@@ -160,7 +160,7 @@ footer p { max-width: 1320px; margin: auto; font-size: 1.05rem; }
 .field { position: relative; height: 890px; }
 .intro { position: relative; max-width: 730px; padding: 48px 0 0 40px; }
 .intro h1, .page-top h1 { font-size: clamp(2.7rem, 5vw, 4.3rem); line-height: 0.98; letter-spacing: -0.045em; }
-.intro p { max-width: 31em; margin: 14px 0 0; font-size: 1.25rem; line-height: 1.45; }
+.intro p { max-width: min(31em, 62%); margin: 14px 0 0; font-size: 1.25rem; line-height: 1.45; }
 .lanes { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 
 /* One house on its spot with its sign under it. The whole of it is a button. */
@@ -281,7 +281,7 @@ code { font-family: var(--mono); font-size: 0.84em; overflow-wrap: anywhere; }
 .tok-fn { color: #fff0c4; }
 
 /* ---------- Narrower than the map and its panel side by side ---------- */
-@media (max-width: 1180px) {
+@media (max-width: 1240px) {
   .map-first { grid-template-columns: minmax(0, 1fr); padding: 0 0 20px; }
 
   /* One line at the bottom of the map. It opens when tapped. */
@@ -314,9 +314,9 @@ code { font-family: var(--mono); font-size: 0.84em; overflow-wrap: anywhere; }
 
 @media (max-width: 860px) {
   .wide-only { display: none; }
-  .field { height: 1370px; margin-bottom: 50px; }
+  .field { height: 1370px; margin-bottom: 70px; }
   .intro { padding: 26px 20px 0; }
-  .intro p, .page-top > p { font-size: 1.15rem; }
+  .intro p, .page-top > p { max-width: 31em; font-size: 1.15rem; }
   .place { left: calc(var(--mx) * 1%); top: calc(var(--my) * 1%); width: 168px; margin-left: -84px; }
   .sign { font-size: 1rem; }
   .surrounding { left: calc(var(--mx) * 1%); top: calc(var(--my) * 1%); }
@@ -328,7 +328,7 @@ code { font-family: var(--mono); font-size: 0.84em; overflow-wrap: anywhere; }
 @media (max-width: 700px) {
   html { scroll-padding-top: 110px; }
   .header-row { gap: 0 16px; min-height: 0; padding: 0 18px; }
-  .brand { padding: 8px 0 4px; font-size: 1.2rem; }
+  .brand { padding: 9px 0 6px; font-size: 1.2rem; }
   .course-pct { order: 1; margin-left: auto; padding-top: 4px; }
   .tabs { order: 2; width: 100%; margin: 0 -12px; }
   .tabs a { padding: 8px 12px; }
@@ -351,12 +351,20 @@ code { font-family: var(--mono); font-size: 0.84em; overflow-wrap: anywhere; }
   .all-modules h3 a { display: inline-block; padding: 9px 0; margin: -9px 0; }
 }
 
+/* Touch screens wider than a phone held upright. */
+@media (pointer: coarse) {
+  .crumb a, .back a { padding: 9px 0; }
+  .codeblock-bar button { min-height: 44px; }
+}
+
 @media (max-width: 480px) {
   .chosen-bar .line-state { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
-@media (max-width: 359px) {
+@media (max-width: 380px) {
+  .field { height: 1460px; }
   .place { width: 148px; margin-left: -74px; }
   .tabs a { padding-inline: 10px; }
+  .course-pct span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 @media (prefers-reduced-motion: reduce) {
