@@ -77,3 +77,16 @@ test('saved lists, which an older import let through, do not stop new progress f
   await expect(page.locator('[data-action="toggle-lesson"]')).toHaveText('✓ Lesson complete');
   expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toContain('"setup-repl":true');
 });
+
+test('with full storage an import says that it was not saved', async ({ page }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => { throw new DOMException('Full', 'QuotaExceededError'); };
+  });
+  await page.goto('/#/progress');
+  await page.locator('#import-file').setInputFiles({
+    name: 'backup.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ lessons: { 'setup-install': true }, exercises: {} })),
+  });
+  await expect(page.locator('#import-msg')).toHaveText(/could not save it/);
+  await expect(page.locator('.facts')).toContainText('1/53 lessons');
+});

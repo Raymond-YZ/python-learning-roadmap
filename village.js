@@ -18,14 +18,14 @@ const Village = (() => {
       day: { wall: '#93abb3', shaded: '#738d97', roof: '#43545c', snow: '#fff', glass: '#33434b' },
       night: { wall: '#666a6e', shaded: '#494f55', roof: '#1c2c30', snow: '#eef4f2', glass: '#0f2628' },
     },
+    lodge: {
+      day: { wall: '#b7b08f', shaded: '#948d6e', roof: '#574a40', snow: '#fff', glass: '#3f4f57' },
+      night: { wall: '#4f6f63', shaded: '#36544c', roof: '#142d2d', snow: '#eef4f2', glass: '#0f2628' },
+    },
     chapel: {
       day: { wall: '#d3bda6', shaded: '#b39b83', roof: '#6d4c47', snow: '#fff', glass: '#3f4f57' },
       night: { wall: '#567c7a', shaded: '#38605f', roof: '#143133', snow: '#eef4f2', glass: '#0f2628' },
     },
-  };
-  HOUSES.lodge = {
-    day: { wall: '#b7b08f', shaded: '#948d6e', roof: '#574a40', snow: '#fff', glass: '#3f4f57' },
-    night: { wall: '#4f6f63', shaded: '#36544c', roof: '#142d2d', snow: '#eef4f2', glass: '#0f2628' },
   };
   const LAMP = {
     day: { post: '#4c5b60', snow: '#fff', glass: '#c3ced0' },

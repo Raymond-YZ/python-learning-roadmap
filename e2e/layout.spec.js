@@ -55,6 +55,8 @@ test('on a narrow screen the chosen module is one line that opens and closes', a
   await line.click();
   await expect(line).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#throw')).toBeVisible();
+  await page.locator('#chosen').evaluate((el) => { el.style.maxHeight = '240px'; el.scrollTo(0, el.scrollHeight); });
+  await expect(line).toBeInViewport({ ratio: 1 }); // a short screen scrolls the panel, but never its first line
   await line.click();
   await expect(line).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('#chosen-main')).toBeHidden();

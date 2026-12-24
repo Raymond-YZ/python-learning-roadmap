@@ -23,11 +23,11 @@ Press Ctrl+C to stop.
 The first page is a snowy village with one house per module. A house has four
 windows, and one lights up for each quarter of the module you finish, so four lit
 windows mean a finished module. Choose a house to see its lessons, or press
-**Continue** to go to your next lesson. All modules are also listed below the map.
+**Continue** to go to your next lesson or exercise. All modules are also listed below the map.
 
 Throw a snowball at a house (the button, or a second click on the house) to get a
 key takeaway from that module. Snowballs never change your progress. Night falls as
-you scroll, unless your system asks for reduced motion.
+you scroll this page or Practice, unless your system asks for reduced motion.
 
 ## Progress
 
@@ -55,7 +55,6 @@ against losing progress when clearing browser site data, use
   `curriculum/` with `python3 content/build.py`
 - `run.py` — the launcher
 - `test/`, `e2e/` — tests, see below
-- `design/` — UI mockup used during design (not published)
 
 ## Tests
 

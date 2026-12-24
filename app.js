@@ -60,12 +60,14 @@ function loadProgress() {
   }
 }
 
+// False when the browser refused, so progress lasts only until the page closes.
 function saveProgress() {
   state.progress.updatedAt = new Date().toISOString();
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state.progress));
+    return true;
   } catch (e) {
-    /* storage unavailable — progress just won't persist */
+    return false;
   }
 }
 
@@ -327,6 +329,7 @@ function throwAtChosen() {
   }
   const r = place.getBoundingClientRect();
   if (r.top < 100 || r.bottom > window.innerHeight - 90) place.scrollIntoView({ block: 'center', behavior: 'instant' });
+  thrownFor = chosenId;
   village.throwAtItem(place.querySelector('.scenery'));
 }
 
@@ -338,6 +341,7 @@ function showTakeaway(html) {
 
 const HIT_TEXT = { tree: 'The fir dropped its snow.', lamp: 'Snow off the lamp.', snow: 'That one landed in open snow.' };
 let hitCount = 0;
+let thrownFor = null; // the module that was chosen when the last snowball left
 
 // A snowball landed. A house answers with a key takeaway from its module; progress never changes.
 async function showHit({ item, kind }) {
@@ -356,8 +360,9 @@ async function showHit({ item, kind }) {
       html = 'The key takeaway from ' + escapeHtml(title) + ' could not load. Check that the app is still running, then try again.';
     }
   }
-  // Loading can take a moment: the person may have thrown again or left the page.
-  if (hit === hitCount && box && box.isConnected) showTakeaway(html);
+  // Flying and loading take a moment: the person may have thrown again, chosen another house or left the page.
+  const isStale = hit !== hitCount || (item && item.dataset.module && thrownFor !== chosenId);
+  if (!isStale && box && box.isConnected) showTakeaway(html);
 }
 
 function viewRoadmap() {
@@ -659,6 +664,7 @@ document.addEventListener('click', (ev) => {
   } else if (action === 'toggle-chosen') {
     openChosen(el.getAttribute('aria-expanded') !== 'true');
   } else if (action === 'close-takeaway') {
+    hitCount++; // one still loading must not open it again
     showTakeaway('');
     // The Close button is gone now, so hand the focus to whichever control of the panel is visible.
     [document.getElementById('chosen-toggle'), document.getElementById('throw')]
@@ -754,9 +760,11 @@ document.addEventListener('change', (ev) => {
           exercises: p.exercises,
           updatedAt: p.updatedAt || null,
         };
-        saveProgress();
+        const isSaved = saveProgress();
         const s = overallStats(state.curriculum.modules, state.progress);
-        const text = 'Backup restored: ' + s.done + ' of ' + s.total + ' done.';
+        const text = isSaved
+          ? 'Backup restored: ' + s.done + ' of ' + s.total + ' done.'
+          : 'Backup loaded, but this browser could not save it. Keep the file: progress will be lost when you close the page.';
         redraw(text).then(() => showImportMessage(text));
       } catch (e) {
         showImportMessage(NOT_A_BACKUP);

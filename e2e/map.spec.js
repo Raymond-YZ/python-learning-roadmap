@@ -52,7 +52,12 @@ test('houses are reached in course order and chosen with the keyboard', async ({
   for (const mod of modules.slice(0, 3)) {
     await page.keyboard.press('Tab');
     await expect(house(page, mod.id)).toBeFocused();
-    expect(await house(page, mod.id).evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
+    const sign = await house(page, mod.id).locator('.sign').evaluate((el) => {
+      const { outlineStyle, boxShadow } = getComputedStyle(el);
+      return { outlineStyle, boxShadow };
+    });
+    expect(sign.outlineStyle).toBe('solid');
+    expect(sign.boxShadow).toMatch(/^rgb\(255, 255, 255\)/); // a white rim, so the ring shows on the night ground too
   }
   await page.keyboard.press('Enter');
   await expect(name(page)).toHaveText('Control Flow');
@@ -206,6 +211,16 @@ test('a slow takeaway does not replace the one from a later snowball', async ({ 
   await (await answered).finished();
   await page.waitForFunction(() => state.moduleCache.setup);
   await expect(takeaway(page)).toHaveText(/^From Functions: /);
+});
+
+test('a takeaway is dropped when another house is chosen before the snowball lands', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.place')).toHaveCount(12);
+  await page.evaluate(() => { throwAtChosen(); chooseHouse('oop'); });
+  await expect(page.locator('.snowball')).toHaveCount(0);
+  await page.waitForFunction(() => state.moduleCache.setup || !document.getAnimations().length);
+  await expect(name(page)).toHaveText('Object-Oriented Python');
+  await expect(page.locator('#takeaway')).not.toHaveClass(/on/);
 });
 
 test.describe('when the takeaway cannot load', () => {
