@@ -293,12 +293,14 @@ code { font-family: var(--mono); font-size: 0.84em; overflow-wrap: anywhere; }
   html { scroll-padding-bottom: 90px; }
   .panel.chosen {
     top: auto; bottom: 10px; z-index: 6;
-    margin: 0 10px; padding: 8px; overflow-y: auto; max-height: calc(100vh - 120px);
+    scroll-padding-top: 70px; /* the line that stays must not cover the focused lesson */
+    margin: 0 10px; padding: 0 8px; overflow-y: auto; max-height: calc(100vh - 120px);
     max-height: calc(100dvh - 120px); /* Safari on iPhone counts its toolbars in 100vh */
     box-shadow: 0 -6px 34px -10px var(--shade);
   }
   .chosen-bar {
-    display: flex; align-items: center; gap: 8px; position: sticky; top: -8px; z-index: 1; /* stays when the panel scrolls */
+    display: flex; align-items: center; gap: 8px; position: sticky; top: 0; z-index: 1; /* stays when the panel scrolls */
+    padding: 8px 0;
     background: var(--panel);
   }
   .chosen-bar button {
@@ -312,8 +314,9 @@ code { font-family: var(--mono); font-size: 0.84em; overflow-wrap: anywhere; }
   .chosen-bar .btn { flex: none; }
   .chosen-more { display: none; padding: 0 10px; }
   .chosen.open .chosen-more { display: block; }
+  .chosen > :last-child { padding-bottom: 8px; }
   .chosen .chosen-more h2 { display: none; } /* the line above already names the module */
-  .takeaway.on { margin: 8px 0 0; }
+  .takeaway.on { margin: 0 0 8px; }
 
   .with-house { grid-template-columns: minmax(0, 860px); gap: 0; padding-top: 16px; }
   .house-card { position: static; }
