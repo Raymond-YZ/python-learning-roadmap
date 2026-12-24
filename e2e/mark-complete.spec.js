@@ -1,5 +1,5 @@
 'use strict';
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./support.js');
 
 const scrollTop = (page) => page.evaluate(() => Math.round(window.scrollY));
 
