@@ -54,12 +54,14 @@ test('overallStats adds up all modules and rounds the percentage', () => {
   assert.equal(overallStats([], progress()).pct, 0);
 });
 
-test('firstIncomplete goes through every lesson, then every exercise', () => {
-  assert.equal(firstIncomplete(MODULES, progress()).id, 'a1');
-  assert.equal(firstIncomplete(MODULES, progress(['a1', 'a2'])).id, 'b1');
-  const next = firstIncomplete(MODULES, progress(['a1', 'a2', 'b1'], ['ax1']));
-  assert.deepEqual([next.kind, next.module.id, next.id], ['exercise', 'b', 'bx1']);
-  assert.equal(firstIncomplete(MODULES, progress(['a1', 'a2', 'b1'], ['ax1', 'bx1', 'bx2'])), null);
+test('firstIncomplete finishes a module, lessons then exercises, before the next one', () => {
+  const next = (lessons, exercises) => firstIncomplete(MODULES, progress(lessons, exercises));
+  assert.equal(next().id, 'a1');
+  const practice = next(['a1', 'a2']);
+  assert.deepEqual([practice.kind, practice.module.id, practice.id], ['exercise', 'a', 'ax1']);
+  assert.equal(next(['a1', 'a2'], ['ax1']).id, 'b1');
+  assert.equal(next(['a2', 'b1'], ['ax1']).id, 'a1');
+  assert.equal(next(['a1', 'a2', 'b1'], ['ax1', 'bx1', 'bx2']), null);
 });
 
 test('windowsLit lights one window per finished quarter, and four only when all is done', () => {

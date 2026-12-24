@@ -44,11 +44,14 @@ function overallStats(modules, progress) {
   return { total, done, pct, lessonsTotal: lt, lessonsDone: ld, exTotal: et, exDone: ed };
 }
 
+// Module by module, so each house is fully lit before the next one starts.
 function firstIncomplete(modules, progress) {
-  for (const { module, lesson } of allLessons(modules))
-    if (!lessonDone(progress, lesson.id)) return { kind: 'lesson', module, id: lesson.id };
-  for (const { module, exercise } of allExercises(modules))
-    if (!exerciseDone(progress, exercise.id)) return { kind: 'exercise', module, id: exercise.id };
+  for (const module of modules) {
+    const lesson = module.lessons.find((l) => !lessonDone(progress, l.id));
+    if (lesson) return { kind: 'lesson', module, id: lesson.id };
+    const exercise = module.exercises.find((e) => !exerciseDone(progress, e.id));
+    if (exercise) return { kind: 'exercise', module, id: exercise.id };
+  }
   return null;
 }
 

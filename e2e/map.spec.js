@@ -241,7 +241,7 @@ for (const hash of ['#/', '#/practice']) {
 
 test('with reduced motion it stays day, nothing flies, and houses still show progress', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await seed(page, partly('setup', 4)); // its lessons, so the course continues in Variables
+  await seed(page, partly('setup', 4)); // its lessons, so the course continues with its exercises
   await page.goto('/');
   await expect(windows(page, 'setup')).toHaveCount(2);
   const flying = await page.evaluate(() => {
@@ -249,7 +249,7 @@ test('with reduced motion it stays day, nothing flies, and houses still show pro
     return document.querySelectorAll('.snowball, .snow-bit').length + document.getAnimations().length;
   });
   expect(flying).toBe(0);
-  await expect(takeaway(page)).toHaveText(/^From Variables/);
+  await expect(takeaway(page)).toHaveText(/^From Setup/);
   await toBottom(page);
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   expect(await night(page)).toBe(0);
