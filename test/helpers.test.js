@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {
-  lessonDone, exerciseDone, isIdMap, allLessons, allExercises, moduleStats, overallStats, firstIncomplete,
+  lessonDone, exerciseDone, isIdMap, courseSteps, allExercises, moduleStats, overallStats, firstIncomplete,
   windowsLit, stateText, inWords, capitalize,
   escapeHtml, withoutTitle, renderMarkdown, renderInline, highlightPython, codeHtml,
 } = require('../helpers.js');
@@ -36,8 +36,12 @@ test('isIdMap accepts only plain objects', () => {
   assert.deepEqual([[], null, undefined, 'a', 1].map(isIdMap), [false, false, false, false, false]);
 });
 
-test('allLessons and allExercises keep course order', () => {
-  assert.deepEqual(allLessons(MODULES).map((x) => x.module.id + ':' + x.lesson.id), ['a:a1', 'a:a2', 'b:b1']);
+test('courseSteps gives each module\'s lessons, then its exercises, before the next module', () => {
+  assert.deepEqual(courseSteps(MODULES).map((s) => s.module.id + ':' + s.kind + ':' + s.id),
+    ['a:lesson:a1', 'a:lesson:a2', 'a:exercise:ax1', 'b:lesson:b1', 'b:exercise:bx1', 'b:exercise:bx2']);
+});
+
+test('allExercises keeps course order', () => {
   assert.deepEqual(allExercises(MODULES).map((x) => x.module.id + ':' + x.exercise.id), ['a:ax1', 'b:bx1', 'b:bx2']);
 });
 

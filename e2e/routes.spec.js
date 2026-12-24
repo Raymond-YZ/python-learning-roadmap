@@ -85,9 +85,18 @@ test('previous and next walk through the course across modules', async ({ page }
   await page.locator('.pager .prev').click();
   await expect(title(page)).toHaveText(modules[0].lessons[0].title);
 
+  // A module's exercises come after its lessons, and then the next module starts.
   await page.goto('/#/lesson/' + modules[0].lessons.at(-1).id);
+  await expect(page.locator('.pager .next')).toContainText('Next exercise');
+  await page.locator('.pager .next').click();
+  await expect(title(page)).toHaveText(modules[0].exercises[0].title);
+  await expect(page.locator('.pager .prev')).toContainText('Previous lesson');
+  await page.goto('/#/exercise/' + modules[0].exercises.at(-1).id);
+  await expect(page.locator('.pager .next')).toContainText('Next lesson');
   await page.locator('.pager .next').click();
   await expect(title(page)).toHaveText(modules[1].lessons[0].title);
+  await page.locator('.pager .prev').click();
+  await expect(title(page)).toHaveText(modules[0].exercises.at(-1).title);
 
   await page.goto('/#/exercise/' + modules.at(-1).exercises.at(-1).id);
   await expect(page.locator('.pager .prev')).toHaveCount(1);

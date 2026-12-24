@@ -422,16 +422,24 @@ function crumb(...parts) {
 
 const moduleLink = (mod) => '<a href="' + linkTo('module', mod.id) + '">' + escapeHtml(mod.title) + '</a>';
 
-function pager(kind, prev, next) {
-  const link = (item, cls, label) => item
-    ? '<a class="' + cls + '" href="' + linkTo(kind, item.id) + '"><span>' + label + ' ' + kind + '</span><span class="t">' + escapeHtml(item.title) + '</span></a>'
+// prev and next are { kind, id, title }, or undefined at either end.
+function pager(prev, next) {
+  const link = (step, cls, label) => step
+    ? '<a class="' + cls + '" href="' + linkTo(step.kind, step.id) + '"><span>' + label + ' ' + step.kind + '</span><span class="t">' + escapeHtml(step.title) + '</span></a>'
     : '';
-  return '<nav class="pager" aria-label="Previous and next ' + kind + '">' + link(prev, 'prev', 'Previous') + link(next, 'next', 'Next') + '</nav>';
+  return '<nav class="pager" aria-label="Previous and next">' + link(prev, 'prev', 'Previous') + link(next, 'next', 'Next') + '</nav>';
+}
+
+function stepPager(kind, id) {
+  const steps = courseSteps(state.curriculum.modules);
+  const i = steps.findIndex((s) => s.kind === kind && s.id === id);
+  return pager(steps[i - 1], steps[i + 1]);
 }
 
 function viewModule(mod) {
   const mods = state.curriculum.modules;
   const idx = mods.findIndex((m) => m.id === mod.id);
+  const step = (m) => m && { kind: 'module', id: m.id, title: m.title };
   return withHouse(mod, '',
     '<article class="panel">' + crumb('Module ' + (idx + 1) + ' of ' + mods.length) +
     '<h1 tabindex="-1">' + escapeHtml(mod.title) + '</h1>' +
@@ -439,15 +447,13 @@ function viewModule(mod) {
     '<p class="meta">' + moduleFacts(mod) + ' · <span class="state" data-state>' + stateText(moduleStats(mod, state.progress)) + '</span></p>' +
     '<h2>Lessons</h2>' + lessonList(mod) + '</article>' +
     '<section class="panel warm"><h2>Practice</h2>' + exerciseList(mod) + toggleRow('module', mod.id, '') + '</section>' +
-    pager('module', mods[idx - 1], mods[idx + 1])
+    pager(step(mods[idx - 1]), step(mods[idx + 1]))
   );
 }
 
 function viewLesson(mod, id) {
   const l = mod.lessons.find((x) => x.id === id);
   if (!l) return notFound('Lesson not found.');
-  const flat = allLessons(state.curriculum.modules).map((x) => x.lesson);
-  const i = flat.findIndex((x) => x.id === id);
   let html =
     '<article class="panel">' + crumb(moduleLink(mod)) + '<h1 tabindex="-1">' + escapeHtml(l.title) + '</h1>' +
     '<p class="meta">Lesson ' + (mod.lessons.indexOf(l) + 1) + ' of ' + mod.lessons.length +
@@ -460,15 +466,13 @@ function viewLesson(mod, id) {
     html += '<section class="callout warm lesson-body"><h2>Key takeaways</h2><ul>' +
       l.keyPoints.map((k) => '<li>' + renderInline(k) + '</li>').join('') + '</ul></section>';
   }
-  html += toggleRow('lesson', id, '') + '</article>' + pager('lesson', flat[i - 1], flat[i + 1]);
+  html += toggleRow('lesson', id, '') + '</article>' + stepPager('lesson', id);
   return withHouse(mod, lessonList(mod, id), html);
 }
 
 function viewExercise(mod, id) {
   const e = mod.exercises.find((x) => x.id === id);
   if (!e) return notFound('Exercise not found.');
-  const flat = allExercises(state.curriculum.modules).map((x) => x.exercise);
-  const i = flat.findIndex((x) => x.id === id);
   let html =
     '<article class="panel">' + crumb(moduleLink(mod), '<a href="#/practice">Practice</a>') +
     '<h1 tabindex="-1">' + escapeHtml(e.title) + '</h1>' +
@@ -486,7 +490,7 @@ function viewExercise(mod, id) {
   html += '<div class="toggle-block"><button type="button" class="btn quiet" data-action="show-solution" aria-expanded="false" aria-controls="solution-block">' +
     'Show solution</button><div id="solution-block" class="hidden">' + codeHtml(e.solution, 'python') + '</div></div>' +
     toggleRow('exercise', id, 'Try it in your own editor first. The solution is there when you need it.') + '</article>' +
-    pager('exercise', flat[i - 1], flat[i + 1]);
+    stepPager('exercise', id);
   return withHouse(mod, exerciseList(mod, id), html);
 }
 

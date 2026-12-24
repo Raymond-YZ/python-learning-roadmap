@@ -12,11 +12,13 @@ const exerciseDone = (progress, id) => !!progress.exercises[id];
 // Finished ids are the keys of a plain object. A list looks alike but loses its keys when it is saved.
 const isIdMap = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-function allLessons(modules) {
-  const out = [];
-  for (const mod of modules)
-    for (const l of mod.lessons) out.push({ module: mod, lesson: l });
-  return out;
+// The order of the course: a module's lessons, then its exercises, then the next module.
+// Continue, Next and Previous all follow it, so each house is fully lit before the next one starts.
+function courseSteps(modules) {
+  return modules.flatMap((module) => [
+    ...module.lessons.map((l) => ({ kind: 'lesson', module, id: l.id, title: l.title })),
+    ...module.exercises.map((e) => ({ kind: 'exercise', module, id: e.id, title: e.title })),
+  ]);
 }
 
 function allExercises(modules) {
@@ -44,15 +46,9 @@ function overallStats(modules, progress) {
   return { total, done, pct, lessonsTotal: lt, lessonsDone: ld, exTotal: et, exDone: ed };
 }
 
-// Module by module, so each house is fully lit before the next one starts.
 function firstIncomplete(modules, progress) {
-  for (const module of modules) {
-    const lesson = module.lessons.find((l) => !lessonDone(progress, l.id));
-    if (lesson) return { kind: 'lesson', module, id: lesson.id };
-    const exercise = module.exercises.find((e) => !exerciseDone(progress, e.id));
-    if (exercise) return { kind: 'exercise', module, id: exercise.id };
-  }
-  return null;
+  const isDone = (step) => (step.kind === 'lesson' ? lessonDone : exerciseDone)(progress, step.id);
+  return courseSteps(modules).find((step) => !isDone(step)) || null;
 }
 
 // One of a house's four windows per finished quarter of its module.
@@ -217,7 +213,7 @@ function codeHtml(code, lang) {
 // The browser loads this as a plain script, so everything above is global there.
 if (typeof module !== 'undefined') {
   module.exports = {
-    lessonDone, exerciseDone, isIdMap, allLessons, allExercises, moduleStats, overallStats, firstIncomplete,
+    lessonDone, exerciseDone, isIdMap, courseSteps, allExercises, moduleStats, overallStats, firstIncomplete,
     windowsLit, stateText, inWords, capitalize,
     escapeHtml, withoutTitle, renderMarkdown, renderInline, highlightPython, codeHtml,
   };
