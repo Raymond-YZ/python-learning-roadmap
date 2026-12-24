@@ -59,6 +59,13 @@ function escapeHtml(s) {
     .replace(/"/g, '&quot;');
 }
 
+// Lessons begin with their title as a heading. The page already shows the title above the text.
+function withoutTitle(src, title) {
+  const text = String(src || '');
+  const heading = text.match(/^# (.*)\n*/);
+  return heading && heading[1].trim() === title ? text.slice(heading[0].length) : text;
+}
+
 function renderMarkdown(src) {
   if (!src) return '';
   // 1. extract fenced code blocks
@@ -179,6 +186,6 @@ function codeHtml(code, lang) {
 if (typeof module !== 'undefined') {
   module.exports = {
     lessonDone, exerciseDone, allLessons, allExercises, moduleStats, overallStats, firstIncomplete,
-    escapeHtml, renderMarkdown, highlightPython, codeHtml,
+    escapeHtml, withoutTitle, renderMarkdown, highlightPython, codeHtml,
   };
 }

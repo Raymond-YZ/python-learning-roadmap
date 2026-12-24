@@ -229,7 +229,7 @@ function viewLesson(mod, id) {
     '<div class="crumb"><a href="#/">Roadmap</a> · <a href="#/module/' + mod.id + '">' + escapeHtml(mod.title) + '</a></div>' +
     '<div class="card"><h2 style="margin:0 0 4px">' + escapeHtml(l.title) + '</h2>' +
     '<p class="lesson-meta">' + (l.minutes ? 'About ' + l.minutes + ' minutes · ' : '') + 'Module: ' + escapeHtml(mod.title) + '</p>' +
-    '<div class="lesson-body">' + renderMarkdown(l.body) + '</div>';
+    '<div class="lesson-body">' + renderMarkdown(withoutTitle(l.body, l.title)) + '</div>';
   if (l.jsNote) {
     html += '<div class="callout"><h4>Coming from Java / JavaScript</h4><div class="lesson-body">' + renderMarkdown(l.jsNote) + '</div></div>';
   }
@@ -256,7 +256,7 @@ function viewExercise(mod, id) {
     '<div class="crumb"><a href="#/">Roadmap</a> · <a href="#/module/' + mod.id + '">' + escapeHtml(mod.title) + '</a> · Practice</div>' +
     '<div class="card"><h2 style="margin:0 0 8px">' + escapeHtml(e.title) + '</h2>' +
     '<p><span class="chip ' + (e.difficulty || '') + '">' + escapeHtml(e.difficulty || 'exercise') + '</span></p>' +
-    '<div class="lesson-body">' + renderMarkdown(e.prompt) + '</div>';
+    '<div class="lesson-body">' + renderMarkdown(withoutTitle(e.prompt, e.title)) + '</div>';
   if (e.starterCode) {
     html += '<div class="section-head">Starter code</div>' + codeHtml(e.starterCode, 'python');
   }

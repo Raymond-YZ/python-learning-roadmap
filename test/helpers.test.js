@@ -1,9 +1,11 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const {
   lessonDone, exerciseDone, allLessons, allExercises, moduleStats, overallStats, firstIncomplete,
-  escapeHtml, renderMarkdown, highlightPython, codeHtml,
+  escapeHtml, withoutTitle, renderMarkdown, highlightPython, codeHtml,
 } = require('../helpers.js');
 
 const MODULES = [
@@ -83,6 +85,28 @@ test('renderMarkdown highlights Python fences and leaves other languages plain',
     '<p>Before</p>' + codeHtml('x = 1', 'python') + '<p>After</p>'));
   assert.match(renderMarkdown('```\nx = 1\n```'), /tok-num/); // no language means Python
   assert.match(renderMarkdown('```bash\npip install x\n```'), /<code id="code-\d+">pip install x<\/code>/);
+});
+
+test('withoutTitle drops a first heading that repeats the title', () => {
+  assert.equal(withoutTitle('# Hello\n\nText', 'Hello'), 'Text');
+  assert.equal(withoutTitle('# *args and **kwargs\nText', '*args and **kwargs'), 'Text');
+});
+
+test('withoutTitle keeps everything else', () => {
+  for (const body of ['# Other\n\nText', '## Hello\n\nText', 'Hello\n\nText', 'Text\n\n# Hello', ''])
+    assert.equal(withoutTitle(body, 'Hello'), body);
+  assert.equal(withoutTitle(undefined, 'Hello'), '');
+});
+
+test('no lesson or exercise in the curriculum shows its title twice', () => {
+  const folder = path.join(__dirname, '../curriculum/modules');
+  for (const file of fs.readdirSync(folder)) {
+    const mod = JSON.parse(fs.readFileSync(path.join(folder, file), 'utf8'));
+    for (const item of [...mod.lessons, ...mod.exercises]) {
+      const firstLine = withoutTitle(item.body || item.prompt, item.title).split('\n')[0];
+      assert.notEqual(firstLine.replace(/^#+ /, ''), item.title, item.id);
+    }
+  }
 });
 
 /* ---------------- highlighting ---------------- */
