@@ -598,6 +598,7 @@ async function pageHtml() {
     }
     return notFound('That page doesn\'t exist.');
   } catch (err) {
+    if (err instanceof URIError) return notFound('That page doesn\'t exist.'); // a broken % in the address
     return loadFailed('Couldn\'t load this page', (err && err.message) || String(err));
   }
 }
