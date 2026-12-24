@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {
   lessonDone, exerciseDone, isIdMap, allLessons, allExercises, moduleStats, overallStats, firstIncomplete,
-  windowsLit, stateText, inWords,
+  windowsLit, stateText, inWords, capitalize,
   escapeHtml, withoutTitle, renderMarkdown, renderInline, highlightPython, codeHtml,
 } = require('../helpers.js');
 
@@ -76,6 +76,7 @@ test('stateText and inWords read as plain words', () => {
   assert.deepEqual([[0, 7], [3, 7], [7, 7], [0, 0]].map(([done, total]) => stateText({ done, total })),
     ['Not started', '3 of 7 done', 'Finished', 'Not started']);
   assert.deepEqual([0, 12, 13].map(inWords), ['no', 'twelve', '13']);
+  assert.deepEqual(['python', 'JSON', ''].map(capitalize), ['Python', 'JSON', '']);
 });
 
 /* ---------------- markdown ---------------- */
@@ -125,6 +126,21 @@ test('renderMarkdown leaves Python stars and multiplication alone', () => {
   assert.match(renderMarkdown('```text\na *b* c\n```'), />a \*b\* c<\/code>/);
 });
 
+test('renderMarkdown keeps unfinished markup as text', () => {
+  for (const text of ['**bold', 'a ` b', '#hashtag', '-5 degrees'])
+    assert.equal(renderMarkdown(text), '<p>' + text + '</p>');
+  assert.equal(renderMarkdown('```python\nx = 1'), '<p>```python x = 1</p>');
+});
+
+test('renderMarkdown keeps several code blocks and code spans in order', () => {
+  const html = renderMarkdown('`a` and `b`\n```text\nfirst $& $1\n```\n```text\nsecond\n```');
+  assert.match(html, /<code>a<\/code> and <code>b<\/code>.*first \$&amp; \$1.*second/s);
+});
+
+test('a list ends a paragraph, and a blank line ends a list', () => {
+  assert.equal(renderMarkdown('one\n- a\n\ntwo'), '<p>one</p><ul><li>a</li></ul><p>two</p>');
+});
+
 test('renderInline has no paragraph around it', () => {
   assert.equal(renderInline('`sep` goes *between* <them>'), '<code>sep</code> goes <em>between</em> &lt;them&gt;');
 });
@@ -166,6 +182,17 @@ test('highlightPython escapes code and never changes its text', () => {
   const code = 'if a < b and "<i>":\n    x = """two\nlines"""';
   const text = highlightPython(code).replace(/<\/?span[^>]*>/g, '');
   assert.equal(text, escapeHtml(code));
+});
+
+test('highlightPython does not look for tokens inside strings and comments', () => {
+  assert.equal(highlightPython('"# for 1"'), '<span class="tok-str">&quot;# for 1&quot;</span>');
+  assert.equal(highlightPython('# "def" 1'), '<span class="tok-com"># &quot;def&quot; 1</span>');
+  assert.equal(highlightPython('format_1'), 'format_1');
+});
+
+test('codeHtml escapes the code and gives each block its own id', () => {
+  assert.match(codeHtml('<b>', 'html'), /<span>Html<\/span>.*&lt;b&gt;/);
+  assert.notEqual(codeHtml('x', 'text'), codeHtml('x', 'text'));
 });
 
 test('codeHtml wires the copy button to its own code', () => {

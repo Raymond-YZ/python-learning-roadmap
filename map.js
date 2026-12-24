@@ -106,3 +106,6 @@ function drawLanes(field, reached) {
     (last > 0 ? line(walked, 32, '#b3c2c2', '#0f2b2d') + line(walked, 27, '#ffffff', '#2d6061') : '') +
     '</g></svg>');
 }
+
+// For Node's test runner, which provides the functions of helpers.js as globals.
+if (typeof module !== 'undefined') module.exports = { PLACES, SURROUNDINGS, hasPlace, mapHtml, smoothPath };

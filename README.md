@@ -64,7 +64,7 @@ Only needed when you change the code. The app itself needs nothing from npm.
 ```bash
 npm install
 npx playwright install chromium   # once, for the browser tests
-npm test                          # helpers
+npm test                          # helpers, map and curriculum files
 npm run test:e2e                  # the app in a browser
 ```
 
