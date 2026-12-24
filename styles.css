@@ -290,6 +290,7 @@ code { font-family: var(--mono); font-size: 0.84em; overflow-wrap: anywhere; }
   .panel.chosen {
     top: auto; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 6;
     margin: 0 10px; padding: 8px; overflow-y: auto; max-height: calc(100vh - 120px);
+    max-height: calc(100dvh - 120px); /* Safari on iPhone counts its toolbars in 100vh */
     box-shadow: 0 -6px 34px -10px var(--shade);
   }
   .chosen-bar { display: flex; align-items: center; gap: 8px; }
