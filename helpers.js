@@ -9,6 +9,9 @@
 const lessonDone = (progress, id) => !!progress.lessons[id];
 const exerciseDone = (progress, id) => !!progress.exercises[id];
 
+// Finished ids are the keys of a plain object. A list looks alike but loses its keys when it is saved.
+const isIdMap = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
+
 function allLessons(modules) {
   const out = [];
   for (const mod of modules)
@@ -211,7 +214,7 @@ function codeHtml(code, lang) {
 // The browser loads this as a plain script, so everything above is global there.
 if (typeof module !== 'undefined') {
   module.exports = {
-    lessonDone, exerciseDone, allLessons, allExercises, moduleStats, overallStats, firstIncomplete,
+    lessonDone, exerciseDone, isIdMap, allLessons, allExercises, moduleStats, overallStats, firstIncomplete,
     windowsLit, stateText, inWords, capitalize,
     escapeHtml, withoutTitle, renderMarkdown, renderInline, highlightPython, codeHtml,
   };

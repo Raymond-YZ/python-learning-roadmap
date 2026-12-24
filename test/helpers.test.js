@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {
-  lessonDone, exerciseDone, allLessons, allExercises, moduleStats, overallStats, firstIncomplete,
+  lessonDone, exerciseDone, isIdMap, allLessons, allExercises, moduleStats, overallStats, firstIncomplete,
   windowsLit, stateText, inWords,
   escapeHtml, withoutTitle, renderMarkdown, renderInline, highlightPython, codeHtml,
 } = require('../helpers.js');
@@ -29,6 +29,11 @@ test('lessonDone and exerciseDone look only at their own list', () => {
   assert.equal(lessonDone(p, 'ax1'), false);
   assert.equal(exerciseDone(p, 'ax1'), true);
   assert.equal(exerciseDone(p, 'a1'), false);
+});
+
+test('isIdMap accepts only plain objects', () => {
+  assert.deepEqual([{}, { a: true }].map(isIdMap), [true, true]);
+  assert.deepEqual([[], null, undefined, 'a', 1].map(isIdMap), [false, false, false, false, false]);
 });
 
 test('allLessons and allExercises keep course order', () => {

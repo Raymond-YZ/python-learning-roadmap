@@ -50,8 +50,8 @@ function loadProgress() {
     if (raw) {
       const p = JSON.parse(raw);
       state.progress = {
-        lessons: p && p.lessons ? p.lessons : {},
-        exercises: p && p.exercises ? p.exercises : {},
+        lessons: p && isIdMap(p.lessons) ? p.lessons : {},
+        exercises: p && isIdMap(p.exercises) ? p.exercises : {},
         updatedAt: (p && p.updatedAt) || null,
       };
     }
@@ -745,12 +745,12 @@ document.addEventListener('change', (ev) => {
     rd.onload = () => {
       try {
         const p = JSON.parse(rd.result);
-        if (!p || typeof p !== 'object' || typeof p.lessons !== 'object' || typeof p.exercises !== 'object') {
+        if (!p || !isIdMap(p.lessons) || !isIdMap(p.exercises)) {
           throw new Error('bad shape');
         }
         state.progress = {
-          lessons: p.lessons || {},
-          exercises: p.exercises || {},
+          lessons: p.lessons,
+          exercises: p.exercises,
           updatedAt: p.updatedAt || null,
         };
         saveProgress();
