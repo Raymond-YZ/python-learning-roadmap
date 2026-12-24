@@ -283,6 +283,7 @@ code { font-family: var(--mono); font-size: 0.84em; overflow-wrap: anywhere; }
 /* ---------- Narrower than the map and its panel side by side ---------- */
 @media (max-width: 1240px) {
   .map-first { grid-template-columns: minmax(0, 1fr); padding: 0 0 20px; }
+  .field { margin-bottom: 50px; } /* the last signs hang below the field, and the panel comes after it */
 
   /* One line at the bottom of the map. It opens when tapped. */
   html { scroll-padding-bottom: 90px; }
@@ -314,7 +315,7 @@ code { font-family: var(--mono); font-size: 0.84em; overflow-wrap: anywhere; }
 
 @media (max-width: 860px) {
   .wide-only { display: none; }
-  .field { height: 1370px; margin-bottom: 70px; }
+  .field { height: 1370px; margin-bottom: 122px; }
   .intro { padding: 26px 20px 0; }
   .intro p, .page-top > p { max-width: 31em; font-size: 1.15rem; }
   .place { left: calc(var(--mx) * 1%); top: calc(var(--my) * 1%); width: 168px; margin-left: -84px; }
