@@ -31,7 +31,7 @@ against losing progress when clearing browser site data, use
 
 ## What's inside
 
-- `index.html`, `styles.css`, `app.js` — the app (no dependencies, no build step)
+- `index.html`, `styles.css`, `app.js`, `helpers.js` — the app (no dependencies, no build step)
 - `curriculum/index.json` — module list, titles, and lesson/exercise ids (loaded first)
 - `curriculum/modules/<id>.json` — full lesson and exercise content, one file per module
   (kept small so each file stays well under hosting push limits)

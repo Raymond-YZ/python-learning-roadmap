@@ -76,185 +76,14 @@ function resetProgress() {
   } catch (e) {}
 }
 
-const lessonDone = (id) => !!state.progress.lessons[id];
-const exerciseDone = (id) => !!state.progress.exercises[id];
-
-/* ---------------- curriculum helpers ---------------- */
-
-function allLessons() {
-  const out = [];
-  for (const mod of state.curriculum.modules)
-    for (const l of mod.lessons) out.push({ module: mod, lesson: l });
-  return out;
-}
-
-function allExercises() {
-  const out = [];
-  for (const mod of state.curriculum.modules)
-    for (const ex of mod.exercises) out.push({ module: mod, exercise: ex });
-  return out;
-}
-
 function findModule(id) {
   return state.curriculum.modules.find((m) => m.id === id) || null;
-}
-
-function moduleStats(mod) {
-  const lt = mod.lessons.length, et = mod.exercises.length;
-  const ld = mod.lessons.filter((l) => lessonDone(l.id)).length;
-  const ed = mod.exercises.filter((e) => exerciseDone(e.id)).length;
-  return { total: lt + et, done: ld + ed, lessonsTotal: lt, lessonsDone: ld, exTotal: et, exDone: ed };
-}
-
-function overallStats() {
-  let total = 0, done = 0, lt = 0, ld = 0, et = 0, ed = 0;
-  for (const mod of state.curriculum.modules) {
-    const s = moduleStats(mod);
-    total += s.total; done += s.done;
-    lt += s.lessonsTotal; ld += s.lessonsDone; et += s.exTotal; ed += s.exDone;
-  }
-  const pct = total === 0 ? 0 : Math.round((done / total) * 100);
-  return { total, done, pct, lessonsTotal: lt, lessonsDone: ld, exTotal: et, exDone: ed };
-}
-
-function firstIncomplete() {
-  for (const { module, lesson } of allLessons())
-    if (!lessonDone(lesson.id)) return { kind: 'lesson', module, id: lesson.id };
-  for (const { module, exercise } of allExercises())
-    if (!exerciseDone(exercise.id)) return { kind: 'exercise', module, id: exercise.id };
-  return null;
-}
-
-/* ---------------- markdown (supported subset) ---------------- */
-
-function escapeHtml(s) {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-function renderMarkdown(src) {
-  if (!src) return '';
-  // 1. extract fenced code blocks
-  const codeBlocks = [];
-  let text = String(src).replace(/```(\w*)\n([\s\S]*?)```/g, (m, lang, code) => {
-    codeBlocks.push({ lang: (lang || 'python').toLowerCase(), code: code.replace(/\n$/, '') });
-    return '\uE000CODE' + (codeBlocks.length - 1) + '\uE000';
-  });
-  // 2. escape everything else
-  text = escapeHtml(text);
-  // 3. extract inline code spans
-  const inlineCodes = [];
-  text = text.replace(/`([^`\n]+)`/g, (m, c) => {
-    inlineCodes.push(c);
-    return '\uE000INLINE' + (inlineCodes.length - 1) + '\uE000';
-  });
-  // 4. block parse
-  const inline = (s) => s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  const lines = text.split('\n');
-  let html = '';
-  let i = 0;
-  const isCode = (l) => /^\uE000CODE\d+\uE000$/.test(l);
-  const isList = (l) => /^(- |\d+\. )/.test(l);
-  const isHead = (l) => /^#{1,3} /.test(l);
-  while (i < lines.length) {
-    const line = lines[i];
-    if (isCode(line)) {
-      const b = codeBlocks[+line.match(/\d+/)[0]];
-      html += codeHtml(b.code, b.lang);
-      i++;
-    } else if (isHead(line)) {
-      const level = line.match(/^#+/)[0].length;
-      html += '<h' + (level + 1) + '>' + inline(line.replace(/^#{1,3} /, '')) + '</h' + (level + 1) + '>';
-      i++;
-    } else if (isList(line)) {
-      const ordered = /^\d+\. /.test(line);
-      const items = [];
-      while (i < lines.length && isList(lines[i])) {
-        items.push(inline(lines[i].replace(/^(- |\d+\. )/, '')));
-        i++;
-      }
-      const tag = ordered ? 'ol' : 'ul';
-      html += '<' + tag + '><li>' + items.join('</li><li>') + '</li></' + tag + '>';
-    } else if (line.trim() === '') {
-      i++;
-    } else {
-      const parts = [];
-      while (i < lines.length && lines[i].trim() !== '' && !isHead(lines[i]) && !isList(lines[i]) && !isCode(lines[i])) {
-        parts.push(lines[i]);
-        i++;
-      }
-      html += '<p>' + inline(parts.join(' ')) + '</p>';
-    }
-  }
-  // 5. restore inline code
-  html = html.replace(/\uE000INLINE(\d+)\uE000/g, (m, n) => '<code>' + inlineCodes[+n] + '</code>');
-  return html;
-}
-
-/* ---------------- python syntax highlighting ---------------- */
-
-const PY_TOKEN = new RegExp(
-  '(#[^\\n]*)' +
-  '|(f?(?:"""[\\s\\S]*?"""|' + "'''[\\s\\S]*?'''" + '|"(?:[^"\\\\\\n]|\\\\.)*"|' + "'(?:[^'\\\\\\n]|\\\\.)*'))" +
-  '|\\b(def|class|return|if|elif|else|for|while|import|from|as|try|except|finally|raise|with|lambda|pass|break|continue|in|is|not|and|or|None|True|False|yield|assert|del|global|nonlocal|match|case)\\b' +
-  '|(\\b\\d[\\d_]*(?:\\.\\d+)?\\b)' +
-  '|(@[A-Za-z_]\\w*)' +
-  '|\\b(print|len|range|str|int|float|bool|list|dict|set|tuple|type|isinstance|issubclass|open|enumerate|zip|map|filter|sorted|reversed|sum|min|max|abs|input|repr|super|Exception|ValueError|TypeError|KeyError|IndexError|AttributeError|RuntimeError|StopIteration|NotImplementedError|property|staticmethod|classmethod)\\b' +
-  '|([A-Za-z_]\\w*)',
-  'g'
-);
-
-function highlightPython(code) {
-  let out = '';
-  let last = 0;
-  let expectDefName = false;
-  PY_TOKEN.lastIndex = 0;
-  let m;
-  while ((m = PY_TOKEN.exec(code)) !== null) {
-    out += escapeHtml(code.slice(last, m.index));
-    const tok = m[0];
-    if (m[1]) out += '<span class="tok-com">' + escapeHtml(tok) + '</span>';
-    else if (m[2]) out += '<span class="tok-str">' + escapeHtml(tok) + '</span>';
-    else if (m[3]) {
-      out += '<span class="tok-kw">' + escapeHtml(tok) + '</span>';
-      if (tok === 'def' || tok === 'class') expectDefName = true;
-    }
-    else if (m[4]) out += '<span class="tok-num">' + escapeHtml(tok) + '</span>';
-    else if (m[5]) out += '<span class="tok-deco">' + escapeHtml(tok) + '</span>';
-    else if (m[6]) out += '<span class="tok-bi">' + escapeHtml(tok) + '</span>';
-    else if (m[7]) {
-      if (expectDefName) {
-        out += '<span class="tok-fn">' + escapeHtml(tok) + '</span>';
-        expectDefName = false;
-      } else {
-        out += escapeHtml(tok);
-      }
-    }
-    last = m.index + tok.length;
-    if (tok.length === 0) PY_TOKEN.lastIndex++;
-  }
-  out += escapeHtml(code.slice(last));
-  return out;
-}
-
-let codeCounter = 0;
-function codeHtml(code, lang) {
-  const id = 'code-' + (++codeCounter);
-  const body = lang === 'python' ? highlightPython(code) : escapeHtml(code);
-  return (
-    '<div class="codeblock"><div class="codeblock-bar"><span>' + escapeHtml(lang) +
-    '</span><button type="button" data-action="copy" data-target="' + id + '">Copy</button></div>' +
-    '<pre><code id="' + id + '">' + body + '</code></pre></div>'
-  );
 }
 
 /* ---------------- shared chrome ---------------- */
 
 function renderChrome() {
-  const s = overallStats();
+  const s = overallStats(state.curriculum.modules, state.progress);
   document.getElementById('side-pct').textContent = s.pct + '%';
   document.getElementById('side-bar').style.width = s.pct + '%';
   document.getElementById('ring-pct').textContent = s.pct + '%';
@@ -265,7 +94,7 @@ function renderChrome() {
   const mods = state.curriculum.modules;
   let firstOpen = -1;
   const doneFlags = mods.map((m) => {
-    const st = moduleStats(m);
+    const st = moduleStats(m, state.progress);
     return st.total > 0 && st.done === st.total;
   });
   for (let i = 0; i < mods.length; i++) {
@@ -294,7 +123,7 @@ function renderChrome() {
 }
 
 function statusChipFor(mod) {
-  const st = moduleStats(mod);
+  const st = moduleStats(mod, state.progress);
   if (st.total > 0 && st.done === st.total) return '<span class="chip status-done">Completed</span>';
   if (st.done > 0) return '<span class="chip status-current">In progress</span>';
   return '<span class="chip">Not started</span>';
@@ -309,13 +138,13 @@ function toggleBtn(kind, id, done) {
 /* ---------------- views ---------------- */
 
 function viewRoadmap() {
-  const s = overallStats();
-  const next = firstIncomplete();
+  const s = overallStats(state.curriculum.modules, state.progress);
+  const next = firstIncomplete(state.curriculum.modules, state.progress);
   const continueHtml = next
     ? '<a class="btn" href="#/' + next.kind + '/' + next.id + '">Continue: ' + escapeHtml(nextTitle(next)) + ' →</a>'
     : '<a class="btn" href="#/progress">Review your progress →</a>';
   const cards = state.curriculum.modules.map((m, i) => {
-    const st = moduleStats(m);
+    const st = moduleStats(m, state.progress);
     const pct = st.total === 0 ? 0 : Math.round((st.done / st.total) * 100);
     const cls = st.total > 0 && st.done === st.total ? 'done' : '';
     return (
@@ -357,20 +186,20 @@ function viewModule(mod) {
   const idx = state.curriculum.modules.findIndex((m) => m.id === mod.id);
   const prev = state.curriculum.modules[idx - 1];
   const next = state.curriculum.modules[idx + 1];
-  const mst = moduleStats(mod);
+  const mst = moduleStats(mod, state.progress);
   const mAllDone = mst.total > 0 && mst.done === mst.total;
   const modToggleBtn = '<button type="button" class="btn ' + (mAllDone ? 'done-state' : 'ghost') +
     '" data-action="toggle-module" data-id="' + mod.id + '">' +
     (mAllDone ? '✓ Module complete' : 'I already know this — mark module complete') + '</button>';
   const lessons = mod.lessons.map((l) =>
     '<a class="lesson-row" href="#/lesson/' + l.id + '">' +
-    '<span class="checkbox ' + (lessonDone(l.id) ? 'on' : '') + '">' + (lessonDone(l.id) ? '✓' : '') + '</span>' +
+    '<span class="checkbox ' + (lessonDone(state.progress, l.id) ? 'on' : '') + '">' + (lessonDone(state.progress, l.id) ? '✓' : '') + '</span>' +
     '<span class="t">' + escapeHtml(l.title) + '</span>' +
     '<span class="mins">' + (l.minutes || '') + (l.minutes ? ' min' : '') + '</span></a>'
   ).join('');
   const exercises = mod.exercises.map((e) =>
     '<a class="exercise-row" href="#/exercise/' + e.id + '">' +
-    '<span class="done-mark">' + (exerciseDone(e.id) ? '✓' : '') + '</span>' +
+    '<span class="done-mark">' + (exerciseDone(state.progress, e.id) ? '✓' : '') + '</span>' +
     '<span class="t">' + escapeHtml(e.title) + '</span>' +
     '<span class="chip ' + e.difficulty + '">' + escapeHtml(e.difficulty || '') + '</span></a>'
   ).join('');
@@ -392,10 +221,10 @@ function viewModule(mod) {
 function viewLesson(mod, id) {
   const l = mod.lessons.find((x) => x.id === id);
   if (!l) return notFound('Lesson not found.');
-  const flat = allLessons();
+  const flat = allLessons(state.curriculum.modules);
   const i = flat.findIndex((x) => x.lesson.id === id);
   const prev = flat[i - 1], next = flat[i + 1];
-  const done = lessonDone(id);
+  const done = lessonDone(state.progress, id);
   let html =
     '<div class="crumb"><a href="#/">Roadmap</a> · <a href="#/module/' + mod.id + '">' + escapeHtml(mod.title) + '</a></div>' +
     '<div class="card"><h2 style="margin:0 0 4px">' + escapeHtml(l.title) + '</h2>' +
@@ -419,10 +248,10 @@ function viewLesson(mod, id) {
 function viewExercise(mod, id) {
   const e = mod.exercises.find((x) => x.id === id);
   if (!e) return notFound('Exercise not found.');
-  const flat = allExercises();
+  const flat = allExercises(state.curriculum.modules);
   const i = flat.findIndex((x) => x.exercise.id === id);
   const prev = flat[i - 1], next = flat[i + 1];
-  const done = exerciseDone(id);
+  const done = exerciseDone(state.progress, id);
   let html =
     '<div class="crumb"><a href="#/">Roadmap</a> · <a href="#/module/' + mod.id + '">' + escapeHtml(mod.title) + '</a> · Practice</div>' +
     '<div class="card"><h2 style="margin:0 0 8px">' + escapeHtml(e.title) + '</h2>' +
@@ -450,21 +279,21 @@ function viewPractice() {
   const groups = state.curriculum.modules.map((m) => {
     const rows = m.exercises.map((e) =>
       '<a class="exercise-row" href="#/exercise/' + e.id + '">' +
-      '<span class="done-mark">' + (exerciseDone(e.id) ? '✓' : '') + '</span>' +
+      '<span class="done-mark">' + (exerciseDone(state.progress, e.id) ? '✓' : '') + '</span>' +
       '<span class="t">' + escapeHtml(e.title) + '</span>' +
       '<span class="chip ' + (e.difficulty || '') + '">' + escapeHtml(e.difficulty || '') + '</span></a>'
     ).join('');
     return '<div class="section-head">' + escapeHtml(m.title) + '</div><div class="exercise-list">' + rows + '</div>';
   }).join('');
-  const s = overallStats();
+  const s = overallStats(state.curriculum.modules, state.progress);
   return '<div class="card hero"><h2>Practice</h2><p>' + s.exDone + ' of ' + s.exTotal +
     ' exercises done. Work them in order, or jump around — they\'re yours.</p></div>' + groups;
 }
 
 function viewProgress() {
-  const s = overallStats();
+  const s = overallStats(state.curriculum.modules, state.progress);
   const rows = state.curriculum.modules.map((m, i) => {
-    const st = moduleStats(m);
+    const st = moduleStats(m, state.progress);
     const pct = st.total === 0 ? 0 : Math.round((st.done / st.total) * 100);
     return '<a class="lesson-row" href="#/module/' + m.id + '">' +
       '<span class="checkbox ' + (st.total > 0 && st.done === st.total ? 'on' : '') + '">' + (st.total > 0 && st.done === st.total ? '✓' : '') + '</span>' +
@@ -551,13 +380,13 @@ document.addEventListener('click', (ev) => {
   const action = el.getAttribute('data-action');
   if (action === 'toggle-lesson') {
     const id = el.getAttribute('data-id');
-    if (lessonDone(id)) delete state.progress.lessons[id];
+    if (lessonDone(state.progress, id)) delete state.progress.lessons[id];
     else state.progress.lessons[id] = true;
     saveProgress();
     route();
   } else if (action === 'toggle-exercise') {
     const id = el.getAttribute('data-id');
-    if (exerciseDone(id)) delete state.progress.exercises[id];
+    if (exerciseDone(state.progress, id)) delete state.progress.exercises[id];
     else state.progress.exercises[id] = true;
     saveProgress();
     route();
@@ -609,7 +438,7 @@ document.addEventListener('click', (ev) => {
   } else if (action === 'toggle-module') {
     const mod = findModule(el.getAttribute('data-id'));
     if (mod) {
-      const st = moduleStats(mod);
+      const st = moduleStats(mod, state.progress);
       const allDone = st.total > 0 && st.done === st.total;
       for (const l of mod.lessons) {
         if (allDone) delete state.progress.lessons[l.id];

@@ -1,0 +1,109 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {
+  lessonDone, exerciseDone, allLessons, allExercises, moduleStats, overallStats, firstIncomplete,
+  escapeHtml, renderMarkdown, highlightPython, codeHtml,
+} = require('../helpers.js');
+
+const MODULES = [
+  { id: 'a', lessons: [{ id: 'a1' }, { id: 'a2' }], exercises: [{ id: 'ax1' }] },
+  { id: 'b', lessons: [{ id: 'b1' }], exercises: [{ id: 'bx1' }, { id: 'bx2' }] },
+];
+const progress = (lessons = [], exercises = []) => ({
+  lessons: Object.fromEntries(lessons.map((id) => [id, true])),
+  exercises: Object.fromEntries(exercises.map((id) => [id, true])),
+  updatedAt: null,
+});
+// Code ids come from a counter, so tests compare without the number.
+const withoutIds = (html) => html.replace(/code-\d+/g, 'code-N');
+
+/* ---------------- progress ---------------- */
+
+test('lessonDone and exerciseDone look only at their own list', () => {
+  const p = progress(['a1'], ['ax1']);
+  assert.equal(lessonDone(p, 'a1'), true);
+  assert.equal(lessonDone(p, 'ax1'), false);
+  assert.equal(exerciseDone(p, 'ax1'), true);
+  assert.equal(exerciseDone(p, 'a1'), false);
+});
+
+test('allLessons and allExercises keep course order', () => {
+  assert.deepEqual(allLessons(MODULES).map((x) => x.module.id + ':' + x.lesson.id), ['a:a1', 'a:a2', 'b:b1']);
+  assert.deepEqual(allExercises(MODULES).map((x) => x.module.id + ':' + x.exercise.id), ['a:ax1', 'b:bx1', 'b:bx2']);
+});
+
+test('moduleStats counts lessons and exercises', () => {
+  assert.deepEqual(moduleStats(MODULES[0], progress(['a1', 'b1'], ['ax1'])), {
+    total: 3, done: 2, lessonsTotal: 2, lessonsDone: 1, exTotal: 1, exDone: 1,
+  });
+});
+
+test('overallStats adds up all modules and rounds the percentage', () => {
+  assert.deepEqual(overallStats(MODULES, progress(['a1'], ['bx1'])), {
+    total: 6, done: 2, pct: 33, lessonsTotal: 3, lessonsDone: 1, exTotal: 3, exDone: 1,
+  });
+  assert.equal(overallStats([], progress()).pct, 0);
+});
+
+test('firstIncomplete goes through every lesson, then every exercise', () => {
+  assert.equal(firstIncomplete(MODULES, progress()).id, 'a1');
+  assert.equal(firstIncomplete(MODULES, progress(['a1', 'a2'])).id, 'b1');
+  const next = firstIncomplete(MODULES, progress(['a1', 'a2', 'b1'], ['ax1']));
+  assert.deepEqual([next.kind, next.module.id, next.id], ['exercise', 'b', 'bx1']);
+  assert.equal(firstIncomplete(MODULES, progress(['a1', 'a2', 'b1'], ['ax1', 'bx1', 'bx2'])), null);
+});
+
+/* ---------------- markdown ---------------- */
+
+test('escapeHtml escapes markup characters', () => {
+  assert.equal(escapeHtml('<b a="1">&</b>'), '&lt;b a=&quot;1&quot;&gt;&amp;&lt;/b&gt;');
+});
+
+test('renderMarkdown handles headings, paragraphs and lists', () => {
+  assert.equal(renderMarkdown(''), '');
+  assert.equal(renderMarkdown(undefined), '');
+  assert.equal(renderMarkdown('# One\n## Two\n### Three'), '<h2>One</h2><h3>Two</h3><h4>Three</h4>');
+  assert.equal(renderMarkdown('one\ntwo\n\nthree'), '<p>one two</p><p>three</p>');
+  assert.equal(renderMarkdown('- a\n- b'), '<ul><li>a</li><li>b</li></ul>');
+  assert.equal(renderMarkdown('1. a\n2. b'), '<ol><li>a</li><li>b</li></ol>');
+});
+
+test('renderMarkdown handles bold and inline code', () => {
+  assert.equal(renderMarkdown('**bold** and `x < 1`'), '<p><strong>bold</strong> and <code>x &lt; 1</code></p>');
+  assert.equal(renderMarkdown('`**kwargs`'), '<p><code>**kwargs</code></p>');
+});
+
+test('renderMarkdown escapes HTML from the curriculum', () => {
+  assert.equal(renderMarkdown('<img src=x onerror=alert(1)>'), '<p>&lt;img src=x onerror=alert(1)&gt;</p>');
+});
+
+test('renderMarkdown highlights Python fences and leaves other languages plain', () => {
+  assert.equal(withoutIds(renderMarkdown('Before\n```python\nx = 1\n```\nAfter')), withoutIds(
+    '<p>Before</p>' + codeHtml('x = 1', 'python') + '<p>After</p>'));
+  assert.match(renderMarkdown('```\nx = 1\n```'), /tok-num/); // no language means Python
+  assert.match(renderMarkdown('```bash\npip install x\n```'), /<code id="code-\d+">pip install x<\/code>/);
+});
+
+/* ---------------- highlighting ---------------- */
+
+test('highlightPython marks each kind of token', () => {
+  assert.equal(
+    highlightPython('@wraps\ndef hi(n):  # note\n    print("a", 1)'),
+    '<span class="tok-deco">@wraps</span>\n' +
+    '<span class="tok-kw">def</span> <span class="tok-fn">hi</span>(n):  <span class="tok-com"># note</span>\n' +
+    '    <span class="tok-bi">print</span>(<span class="tok-str">&quot;a&quot;</span>, <span class="tok-num">1</span>)'
+  );
+});
+
+test('highlightPython escapes code and never changes its text', () => {
+  const code = 'if a < b and "<i>":\n    x = """two\nlines"""';
+  const text = highlightPython(code).replace(/<\/?span[^>]*>/g, '');
+  assert.equal(text, escapeHtml(code));
+});
+
+test('codeHtml wires the copy button to its own code', () => {
+  const html = codeHtml('x', 'python');
+  const id = html.match(/data-target="(code-\d+)"/)[1];
+  assert.ok(html.includes('<code id="' + id + '">'));
+});

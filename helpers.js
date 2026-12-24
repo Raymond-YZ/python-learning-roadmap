@@ -1,0 +1,184 @@
+'use strict';
+/*
+ * Pure helpers for the app: progress counting, Markdown and Python highlighting.
+ * Nothing here touches the page, storage or the network, so Node's test runner can load it alone.
+ */
+
+/* ---------------- progress ---------------- */
+
+const lessonDone = (progress, id) => !!progress.lessons[id];
+const exerciseDone = (progress, id) => !!progress.exercises[id];
+
+function allLessons(modules) {
+  const out = [];
+  for (const mod of modules)
+    for (const l of mod.lessons) out.push({ module: mod, lesson: l });
+  return out;
+}
+
+function allExercises(modules) {
+  const out = [];
+  for (const mod of modules)
+    for (const ex of mod.exercises) out.push({ module: mod, exercise: ex });
+  return out;
+}
+
+function moduleStats(mod, progress) {
+  const lt = mod.lessons.length, et = mod.exercises.length;
+  const ld = mod.lessons.filter((l) => lessonDone(progress, l.id)).length;
+  const ed = mod.exercises.filter((e) => exerciseDone(progress, e.id)).length;
+  return { total: lt + et, done: ld + ed, lessonsTotal: lt, lessonsDone: ld, exTotal: et, exDone: ed };
+}
+
+function overallStats(modules, progress) {
+  let total = 0, done = 0, lt = 0, ld = 0, et = 0, ed = 0;
+  for (const mod of modules) {
+    const s = moduleStats(mod, progress);
+    total += s.total; done += s.done;
+    lt += s.lessonsTotal; ld += s.lessonsDone; et += s.exTotal; ed += s.exDone;
+  }
+  const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+  return { total, done, pct, lessonsTotal: lt, lessonsDone: ld, exTotal: et, exDone: ed };
+}
+
+function firstIncomplete(modules, progress) {
+  for (const { module, lesson } of allLessons(modules))
+    if (!lessonDone(progress, lesson.id)) return { kind: 'lesson', module, id: lesson.id };
+  for (const { module, exercise } of allExercises(modules))
+    if (!exerciseDone(progress, exercise.id)) return { kind: 'exercise', module, id: exercise.id };
+  return null;
+}
+
+/* ---------------- markdown (supported subset) ---------------- */
+
+function escapeHtml(s) {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function renderMarkdown(src) {
+  if (!src) return '';
+  // 1. extract fenced code blocks
+  const codeBlocks = [];
+  let text = String(src).replace(/```(\w*)\n([\s\S]*?)```/g, (m, lang, code) => {
+    codeBlocks.push({ lang: (lang || 'python').toLowerCase(), code: code.replace(/\n$/, '') });
+    return '\uE000CODE' + (codeBlocks.length - 1) + '\uE000';
+  });
+  // 2. escape everything else
+  text = escapeHtml(text);
+  // 3. extract inline code spans
+  const inlineCodes = [];
+  text = text.replace(/`([^`\n]+)`/g, (m, c) => {
+    inlineCodes.push(c);
+    return '\uE000INLINE' + (inlineCodes.length - 1) + '\uE000';
+  });
+  // 4. block parse
+  const inline = (s) => s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  const lines = text.split('\n');
+  let html = '';
+  let i = 0;
+  const isCode = (l) => /^\uE000CODE\d+\uE000$/.test(l);
+  const isList = (l) => /^(- |\d+\. )/.test(l);
+  const isHead = (l) => /^#{1,3} /.test(l);
+  while (i < lines.length) {
+    const line = lines[i];
+    if (isCode(line)) {
+      const b = codeBlocks[+line.match(/\d+/)[0]];
+      html += codeHtml(b.code, b.lang);
+      i++;
+    } else if (isHead(line)) {
+      const level = line.match(/^#+/)[0].length;
+      html += '<h' + (level + 1) + '>' + inline(line.replace(/^#{1,3} /, '')) + '</h' + (level + 1) + '>';
+      i++;
+    } else if (isList(line)) {
+      const ordered = /^\d+\. /.test(line);
+      const items = [];
+      while (i < lines.length && isList(lines[i])) {
+        items.push(inline(lines[i].replace(/^(- |\d+\. )/, '')));
+        i++;
+      }
+      const tag = ordered ? 'ol' : 'ul';
+      html += '<' + tag + '><li>' + items.join('</li><li>') + '</li></' + tag + '>';
+    } else if (line.trim() === '') {
+      i++;
+    } else {
+      const parts = [];
+      while (i < lines.length && lines[i].trim() !== '' && !isHead(lines[i]) && !isList(lines[i]) && !isCode(lines[i])) {
+        parts.push(lines[i]);
+        i++;
+      }
+      html += '<p>' + inline(parts.join(' ')) + '</p>';
+    }
+  }
+  // 5. restore inline code
+  html = html.replace(/\uE000INLINE(\d+)\uE000/g, (m, n) => '<code>' + inlineCodes[+n] + '</code>');
+  return html;
+}
+
+/* ---------------- python syntax highlighting ---------------- */
+
+const PY_TOKEN = new RegExp(
+  '(#[^\\n]*)' +
+  '|(f?(?:"""[\\s\\S]*?"""|' + "'''[\\s\\S]*?'''" + '|"(?:[^"\\\\\\n]|\\\\.)*"|' + "'(?:[^'\\\\\\n]|\\\\.)*'))" +
+  '|\\b(def|class|return|if|elif|else|for|while|import|from|as|try|except|finally|raise|with|lambda|pass|break|continue|in|is|not|and|or|None|True|False|yield|assert|del|global|nonlocal|match|case)\\b' +
+  '|(\\b\\d[\\d_]*(?:\\.\\d+)?\\b)' +
+  '|(@[A-Za-z_]\\w*)' +
+  '|\\b(print|len|range|str|int|float|bool|list|dict|set|tuple|type|isinstance|issubclass|open|enumerate|zip|map|filter|sorted|reversed|sum|min|max|abs|input|repr|super|Exception|ValueError|TypeError|KeyError|IndexError|AttributeError|RuntimeError|StopIteration|NotImplementedError|property|staticmethod|classmethod)\\b' +
+  '|([A-Za-z_]\\w*)',
+  'g'
+);
+
+function highlightPython(code) {
+  let out = '';
+  let last = 0;
+  let expectDefName = false;
+  PY_TOKEN.lastIndex = 0;
+  let m;
+  while ((m = PY_TOKEN.exec(code)) !== null) {
+    out += escapeHtml(code.slice(last, m.index));
+    const tok = m[0];
+    if (m[1]) out += '<span class="tok-com">' + escapeHtml(tok) + '</span>';
+    else if (m[2]) out += '<span class="tok-str">' + escapeHtml(tok) + '</span>';
+    else if (m[3]) {
+      out += '<span class="tok-kw">' + escapeHtml(tok) + '</span>';
+      if (tok === 'def' || tok === 'class') expectDefName = true;
+    }
+    else if (m[4]) out += '<span class="tok-num">' + escapeHtml(tok) + '</span>';
+    else if (m[5]) out += '<span class="tok-deco">' + escapeHtml(tok) + '</span>';
+    else if (m[6]) out += '<span class="tok-bi">' + escapeHtml(tok) + '</span>';
+    else if (m[7]) {
+      if (expectDefName) {
+        out += '<span class="tok-fn">' + escapeHtml(tok) + '</span>';
+        expectDefName = false;
+      } else {
+        out += escapeHtml(tok);
+      }
+    }
+    last = m.index + tok.length;
+    if (tok.length === 0) PY_TOKEN.lastIndex++;
+  }
+  out += escapeHtml(code.slice(last));
+  return out;
+}
+
+let codeCounter = 0;
+function codeHtml(code, lang) {
+  const id = 'code-' + (++codeCounter);
+  const body = lang === 'python' ? highlightPython(code) : escapeHtml(code);
+  return (
+    '<div class="codeblock"><div class="codeblock-bar"><span>' + escapeHtml(lang) +
+    '</span><button type="button" data-action="copy" data-target="' + id + '">Copy</button></div>' +
+    '<pre><code id="' + id + '">' + body + '</code></pre></div>'
+  );
+}
+
+// The browser loads this as a plain script, so everything above is global there.
+if (typeof module !== 'undefined') {
+  module.exports = {
+    lessonDone, exerciseDone, allLessons, allExercises, moduleStats, overallStats, firstIncomplete,
+    escapeHtml, renderMarkdown, highlightPython, codeHtml,
+  };
+}
