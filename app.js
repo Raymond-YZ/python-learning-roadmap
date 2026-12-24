@@ -235,7 +235,7 @@ function viewLesson(mod, id) {
   }
   if (l.keyPoints && l.keyPoints.length) {
     html += '<div class="keypoints"><h4>Key takeaways</h4><ul>' +
-      l.keyPoints.map((k) => '<li>' + renderMarkdown(k).replace(/^<p>|<\/p>$/g, '') + '</li>').join('') + '</ul></div>';
+      l.keyPoints.map((k) => '<li>' + renderInline(k) + '</li>').join('') + '</ul></div>';
   }
   html += '<div class="complete-row">' + toggleBtn('lesson', id, done) + '</div></div>';
   html += '<div class="pager">' +
@@ -262,7 +262,7 @@ function viewExercise(mod, id) {
   }
   if (e.hints && e.hints.length) {
     html += '<div class="toggle-block"><button type="button" data-action="show-hints">Show hints (' + e.hints.length + ')</button>' +
-      '<ul class="hints-list hidden" id="hints-block">' + e.hints.map((h) => '<li>' + escapeHtml(h) + '</li>').join('') + '</ul></div>';
+      '<ul class="hints-list hidden" id="hints-block">' + e.hints.map((h) => '<li>' + renderInline(h) + '</li>').join('') + '</ul></div>';
   }
   html += '<div class="toggle-block"><button type="button" data-action="show-solution">Show solution</button>' +
     '<div id="solution-block" class="hidden">' + codeHtml(e.solution, 'python') + '</div></div>';

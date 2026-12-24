@@ -66,6 +66,13 @@ function withoutTitle(src, title) {
   return heading && heading[1].trim() === title ? text.slice(heading[0].length) : text;
 }
 
+// Emphasis hugs its words and stands apart from other text, so *args, **kwargs and 2 * 3 stay as they are.
+function inline(text) {
+  return text
+    .replace(/\*\*([^*\s](?:[^*]*[^*\s])?)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^\w*])\*([^*\s](?:[^*]*[^*\s])?)\*(?![\w*])/g, '$1<em>$2</em>');
+}
+
 function renderMarkdown(src) {
   if (!src) return '';
   // 1. extract fenced code blocks
@@ -83,7 +90,6 @@ function renderMarkdown(src) {
     return '\uE000INLINE' + (inlineCodes.length - 1) + '\uE000';
   });
   // 4. block parse
-  const inline = (s) => s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   const lines = text.split('\n');
   let html = '';
   let i = 0;
@@ -123,6 +129,11 @@ function renderMarkdown(src) {
   // 5. restore inline code
   html = html.replace(/\uE000INLINE(\d+)\uE000/g, (m, n) => '<code>' + inlineCodes[+n] + '</code>');
   return html;
+}
+
+// For one-line texts that sit inside a list item.
+function renderInline(src) {
+  return renderMarkdown(src).replace(/^<p>|<\/p>$/g, '');
 }
 
 /* ---------------- python syntax highlighting ---------------- */
@@ -186,6 +197,6 @@ function codeHtml(code, lang) {
 if (typeof module !== 'undefined') {
   module.exports = {
     lessonDone, exerciseDone, allLessons, allExercises, moduleStats, overallStats, firstIncomplete,
-    escapeHtml, withoutTitle, renderMarkdown, highlightPython, codeHtml,
+    escapeHtml, withoutTitle, renderMarkdown, renderInline, highlightPython, codeHtml,
   };
 }

@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {
   lessonDone, exerciseDone, allLessons, allExercises, moduleStats, overallStats, firstIncomplete,
-  escapeHtml, withoutTitle, renderMarkdown, highlightPython, codeHtml,
+  escapeHtml, withoutTitle, renderMarkdown, renderInline, highlightPython, codeHtml,
 } = require('../helpers.js');
 
 const MODULES = [
@@ -85,6 +85,26 @@ test('renderMarkdown highlights Python fences and leaves other languages plain',
     '<p>Before</p>' + codeHtml('x = 1', 'python') + '<p>After</p>'));
   assert.match(renderMarkdown('```\nx = 1\n```'), /tok-num/); // no language means Python
   assert.match(renderMarkdown('```bash\npip install x\n```'), /<code id="code-\d+">pip install x<\/code>/);
+});
+
+test('renderMarkdown shows *italic* as emphasis', () => {
+  assert.equal(renderMarkdown('it is a *logic* bug'), '<p>it is a <em>logic</em> bug</p>');
+  assert.equal(renderMarkdown('*most recent call\nfirst* (crash at top)'), '<p><em>most recent call first</em> (crash at top)</p>');
+  assert.equal(renderMarkdown('- **what:** it is *worse*'), '<ul><li><strong>what:</strong> it is <em>worse</em></li></ul>');
+  assert.equal(renderMarkdown('the key *must* exist, *always*.'), '<p>the key <em>must</em> exist, <em>always</em>.</p>');
+});
+
+test('renderMarkdown leaves Python stars and multiplication alone', () => {
+  for (const text of [
+    '*args', '**kwargs', '*args and **kwargs', '*args/**kwargs', '(*args, **kwargs)', '**kwargs and **options',
+    '*args and *rest', 'f(*a,*b)', '2 * 3', '2 * 3 * 4', '2*3*4', '2 ** 3 ** 4', '2 * pi * r',
+  ]) assert.equal(renderMarkdown(text), '<p>' + text + '</p>');
+  assert.equal(renderMarkdown('`*args*`'), '<p><code>*args*</code></p>');
+  assert.match(renderMarkdown('```text\na *b* c\n```'), />a \*b\* c<\/code>/);
+});
+
+test('renderInline has no paragraph around it', () => {
+  assert.equal(renderInline('`sep` goes *between* <them>'), '<code>sep</code> goes <em>between</em> &lt;them&gt;');
 });
 
 test('withoutTitle drops a first heading that repeats the title', () => {
